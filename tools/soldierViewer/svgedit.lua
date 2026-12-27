@@ -460,6 +460,8 @@ function E.shade(c, was, now)
     return hex(out)
 end
 local INKY = 0.12 -- darker than this is a line, no shade of a cloth
+E.ink = "14151a" -- the line on this man, his sheet's lineColor: it can be lighter than that
+local function inky(c) return c:lower() == E.ink or light(rgb(c)) <= INKY end
 -- The colour of a thing: its lowest fill that isn't the dark line round it, else its line
 function E.color(thing)
     local line
@@ -470,8 +472,8 @@ function E.color(thing)
                 for _, name in ipairs({ "fill", "stroke" }) do
                     local c = (kid.at[name] or ""):match("^#(%x%x%x%x%x%x)$")
                     if c then
-                        if name == "fill" and light(rgb(c)) > INKY then return c:lower() end
-                        if not line or name == "stroke" and light(rgb(line)) <= INKY then line = c:lower() end
+                        if name == "fill" and not inky(c) then return c:lower() end
+                        if not line or name == "stroke" and inky(line) then line = c:lower() end
                     end
                 end
                 local found = look(kid)
@@ -486,7 +488,7 @@ end
 function E.recolor(text, thing, was, now, shades)
     local edits = {}
     local WITH = { fold = true, seam = true, light = true, stitching = true }
-    local dark = light(rgb(was)) <= INKY
+    local dark = inky(was)
     local function go(node, mine)
         local name = node.at["data-name"]
         if node ~= thing and name and not (shades and WITH[name]) then return end
@@ -496,7 +498,7 @@ function E.recolor(text, thing, was, now, shades)
             if c then
                 c = c:lower()
                 if c == was then new[what] = "#" .. now
-                elseif shades and (dark or light(rgb(c)) > INKY or not (node.tag == "use" and node.at.stroke == node.at.fill)) then new[what] = "#" .. E.shade(c, was, now) end
+                elseif shades and (dark or c ~= E.ink and (not inky(c) or not (node.tag == "use" and node.at.stroke == node.at.fill))) then new[what] = "#" .. E.shade(c, was, now) end
             end
         end
         if next(new) then edits[#edits + 1] = E.set(text, node, new) end
@@ -508,13 +510,12 @@ end
 
 -- ------------------------------------------------------------------ new things
 local function mixed(a, b, t) local x, y = rgb(a), rgb(b) return hex({ x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t, x[3] + (y[3] - x[3]) * t }) end
-local INK = "14151a"
 -- A lit body, as paintkit.py's solid() draws one
 function E.solid(id, name, d, color, line, rim, soft)
     local it = ('<use href="#%so"'):format(id)
     local function blur(what, by) return ('<filter id="%s%s" x="-60%%" y="-60%%" width="220%%" height="220%%"><feGaussianBlur stdDeviation="%s"/></filter>'):format(id, what, n2(by)) end
     return ('\n<g data-name="%s"><defs><path id="%so" d="%s"/><clipPath id="%sc">%s/></clipPath>%s%s</defs>'):format(name, id, d, id, it, blur("r", soft), blur("g", soft * 1.5))
-        .. (line > 0 and ('%s fill="#%s" stroke="#%s" stroke-width="%s"/>'):format(it, INK, INK, n2(line * 2)) or "")
+        .. (line > 0 and ('%s fill="#%s" stroke="#%s" stroke-width="%s"/>'):format(it, E.ink, E.ink, n2(line * 2)) or "")
         .. ('%s fill="#%s"/><g clip-path="url(#%sc)">'):format(it, color, id)
         .. ('%s fill="#%s" stroke="#%s" stroke-width="%s" filter="url(#%sg)" opacity=".85"/>'):format(it, mixed(color, "fff3d8", 0.4), color, n2(rim * 2.3), id)
         .. ('%s fill="none" stroke="#%s" stroke-width="%s" filter="url(#%sr)"/></g></g>'):format(it, mixed(color, "0b0d18", 0.46), n2(rim), id)

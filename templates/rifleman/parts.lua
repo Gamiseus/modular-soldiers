@@ -84,7 +84,8 @@ return {
     tunic = { 10, 479, 54, 37, 27, 32, on = "torso", order = 31, poses = "upright", line = false },
     tunicCrouched = { 10, 532, 47, 52, 22, 51, on = "torso", order = 31, poses = "hunched", line = false },
     tunicLying = { 10, 600, 47, 61, 25, 52, on = "torso", order = 31, poses = "lying", line = false },
-    bracesFallen = { 10, 677, 38, 30, 19, 4, on = "torso", order = 31, poses = "fallen", line = false },
-    beltFallen = { 10, 723, 43, 28, 22, 12, on = "hips", order = 32, poses = "fallen", line = false },
+    armLying = { 10, 677, 30, 29, -4, 21, on = "torso", order = 32, poses = "lying", line = false },
+    bracesFallen = { 10, 722, 38, 30, 19, 4, on = "torso", order = 31, poses = "fallen", line = false },
+    beltFallen = { 10, 768, 43, 28, 22, 12, on = "hips", order = 32, poses = "fallen", line = false },
   },
 }

@@ -2,12 +2,14 @@
 # poses beside them, the poses themselves, and the frames each state is drawn with.
 editor_api = 1
 name = "Soldier editor"
+about = "Soldiers for Modular Soldiers: his parts drawn or painted, his poses, and the frames he is shown with."
 main = "tools/soldierViewer/plugin.lua"
 
 [[kinds]]
 id = "sheet"
 name = "Soldiers"
 files = "**/parts.lua"
+unless = ["creature.lua", "plan.lua"]   # those are Modular Creatures'
 new = true
 about = "A soldier put together from parts: draw them, or paint them on one sheet, and all his poses change with it. His poses and the frames of reloading, throwing and the rest can be his own too."
 
@@ -15,6 +17,7 @@ about = "A soldier put together from parts: draw them, or paint them on one shee
 id = "own"
 name = "Soldiers' poses and sets"
 files = "**/poses.lua"
+unless = ["creature.lua", "plan.lua"]
 
 [[kinds]]
 id = "look"

@@ -1614,12 +1614,23 @@ local STANDS = {
     ["bazooka1@axis"] = { helmet = { 2.6, -7.6, -8.7 }, body = { angle = -45 }, left = { hand = { 9.6, 16 }, elbow = { -5.1, -1.5 }, wrist = 25 }, right = { hand = { 12.9, -8.9 }, elbow = { 20.8, -25.8 }, wrist = 7.5 } },
     ["bazooka2@axis"] = { helmet = { 2.6, -7.6, -8.7 }, body = { angle = -47 }, left = { hand = { 8, 12.5 }, elbow = { -8.3, 3.7 }, wrist = 14 }, right = { hand = { 12.9, -8.9 }, elbow = { 20.8, -25.8 }, wrist = 7.5 } },
     ["bazooka3@axis"] = { helmet = { -10.4, -7.6, -0.5 }, body = { angle = -47 }, left = { hand = { -5.2, 27.6 }, elbow = { -20.7, 6.5 }, wrist = 4.1 }, right = { hand = { 31.6, -16.1 }, elbow = { 5.9, -20.8 }, wrist = -8.5 } },
-    ["call@axis"] = { helmet = { 10.8, 1, -20 }, body = { angle = -15.6 }, left = { hand = { -2.5, 20.7 }, elbow = { -1.9, 8.1 }, wrist = 25 }, right = { hand = { 38, 5.2 }, elbow = { 25.3, -15.4 }, wrist = -13.4 } },
+    ["call@axis"] = { helmet = { 10.8, 1, -20 }, body = { angle = -15.6 }, left = { hand = { -2.5, 20.7 }, elbow = { -1.9, 8.1 }, wrist = 25 }, right = { hand = { 38, 5.2 }, elbow = { 32, -4.6 }, wrist = -8 } },
     ["pinCover@axis"] = { helmet = { -2, 19, -6 }, body = { angle = -2 }, left = { hand = { -4, 24.4 }, elbow = { -25.2, 20.1 }, wrist = 3.5 }, right = { hand = { 22.8, 12.1 }, elbow = { 11.4, 7.3 }, wrist = -6.3 } },
-    pinned = { helmet = { 5.3, 42.8, 6 }, body = { angle = 0 }, left = { hand = { -10.9, 46.5 }, elbow = { -19.7, 38.4 }, wrist = 6.3 }, right = { hand = { 13.7, 48 }, elbow = { 26.1, 32.6 }, wrist = -0.7 }, legs = { left = { hip = { -6, -1.5 }, knee = { -24.5, -19 }, foot = { -7, -36 }, footAngle = 85 }, right = { hip = { 7.9, -10 }, knee = { 14.8, -36.3 }, foot = { 17, -52 } } } },
-    ["proneAim@axis"] = { helmet = { 5.3, 36.8, 6 }, body = { angle = 0 }, left = { hand = { 7, 55.2 }, elbow = { -15, 44.8 }, wrist = -9.8 }, right = { hand = { 8.9, 41.4 }, elbow = { 25.8, 25.8 }, wrist = -9.8 }, legs = { left = { hip = { -10, -11 }, knee = { -24.5, -26.5 }, foot = { -5, -43 }, footAngle = 100 }, right = { hip = { 5.8, -9.5 }, knee = { 12.6, -34 }, foot = { 17.3, -58 } } } },
-    ["proneFire@axis"] = { helmet = { 5.4, 35.8, 6 }, body = { angle = 0 }, left = { hand = { 6.7, 54.3 }, elbow = { -15.1, 43.6 }, wrist = -8.4 }, right = { hand = { 8.3, 41.2 }, elbow = { 25.7, 24.8 }, wrist = -7.1 }, legs = { left = { hip = { -6.2, -7.9 }, knee = { -24.5, -27.5 }, foot = { -5, -44 }, footAngle = 100 }, right = { hip = { 6.3, -13.2 }, knee = { 13.5, -37.5 }, foot = { 17, -59 } } } },
+    pinned = { helmet = { 5.3, 42.8, 6 }, body = { angle = 0 }, left = { hand = { 4, 45.5 }, elbow = { -21.5, 38 }, wrist = 0 }, right = { hand = { 14.5, 47.5 }, elbow = { 31.5, 37 }, wrist = 0 }, legs = { left = { hip = { -6, -1.5 }, knee = { -24.5, -19 }, foot = { -7, -36 }, footAngle = 85 }, right = { hip = { 7.9, -10 }, knee = { 14.8, -36.3 }, foot = { 17, -52 } } } },
+    ["proneAim@axis"] = { helmet = { 5.3, 36.8, 6 }, body = { angle = 0 }, left = { hand = { 7, 55.2 }, elbow = { -15, 44.8 }, wrist = -9.8 }, right = { hand = { 6.5, 42.2 }, elbow = { 31, 31.5 }, wrist = 0, cuff = 4 }, legs = { left = { hip = { -10, -11 }, knee = { -24.5, -26.5 }, foot = { -5, -43 }, footAngle = 100 }, right = { hip = { 5.8, -9.5 }, knee = { 12.6, -34 }, foot = { 17.3, -58 } } } },
+    ["proneFire@axis"] = { helmet = { 5.4, 35.8, 6 }, body = { angle = 0 }, left = { hand = { 6.7, 54.3 }, elbow = { -15.1, 43.6 }, wrist = -8.4 }, right = { hand = { 6.5, 41.2 }, elbow = { 31, 30.5 }, wrist = 0, cuff = 4 }, legs = { left = { hip = { -6.2, -7.9 }, knee = { -24.5, -27.5 }, foot = { -5, -44 }, footAngle = 100 }, right = { hip = { 6.3, -13.2 }, knee = { 13.5, -37.5 }, foot = { 17, -59 } } } },
 }
+-- The American's numbers lay his own drawing on his frames, where pack, tunic and sleeves painted for that very arm cover what the joints do: a
+-- forearm folded flat on its upper arm, a hidden hand on the wrong side of him. A man who isn't that one (R.joinedPose: traced) has these there.
+local LOOSE = {
+    attack2 = { left = { hand = { -37.3, -4.4 }, elbow = { -32.4, -13 }, wrist = -4, wide = { 0.98, 0.9, 1.15 }, cuff = 6 } },
+    call = { left = { hand = { -5.5, 9.5 }, elbow = { -15, 1.5 }, wrist = 10, wide = { 1.1, 1.1, 1.1 }, cuff = 6.5 } },
+    ["pinned@allied"] = { right = { hand = { -2.5, 45.5 }, elbow = { 25, 39 }, wrist = 0, cuff = 4 } },
+    proneAim = { right = { hand = { 5, 43.8 }, elbow = { 28, 32 }, wrist = 0, wide = { 0.86, 1.1, 0.9 }, cuff = 4 } },
+    proneFire = { right = { hand = { 5, 42.8 }, elbow = { 28, 31 }, wrist = 0, wide = { 0.86, 1.1, 0.9 }, cuff = 4 } },
+}
+LOOSE.attack3 = LOOSE.attack2
+for name, loose in pairs(LOOSE) do STANDS[name].loose = loose end
 do
     -- Two names can be one pose (fire is aim), so the first one counts. A kit's own version of a pose takes the one whose hands are in the
     -- same places; its legs stay its own.
@@ -1644,6 +1655,44 @@ do
                 for k, v in pairs(STANDS[of]) do if k ~= "legs" then pose.stands[k] = v end end
                 break
             end
+        end
+    end
+end
+
+-- A joined man's legs come out of his body: from under the end of his back, one to each side of its middle. The game's frames have his gear over
+-- that place, and there they may begin beside him or past his belt. Knees and feet stay where they are as far as the legs reach.
+do
+    local BACK, THIGH, ASIDE = 43, 26, 4.5 -- his hips behind his neck, a thigh's length, how far aside the hips move without the knees
+    local APART = 5.6 -- each hip from the middle, so that no thigh stands out beside his belt
+    local function placed(legs, neck)
+        local out, l, r = {}, legs.left, legs.right
+        local dx, apart = neck[1] - (l.hip[1] + r.hip[1]) / 2, math.min(APART, (r.hip[1] - l.hip[1]) / 2)
+        local along = math.max(0, math.abs(dx) - ASIDE) * (dx < 0 and -1 or 1)
+        for side, leg in pairs(legs) do
+            local new = clone(leg)
+            local hip = { neck[1] + (side == "left" and -apart or apart), math.max(leg.hip[2], neck[2] - BACK) }
+            local kx, ky = leg.knee[1] + along - hip[1], leg.knee[2] - hip[2]
+            local k = math.min(1, THIGH / math.max(0.01, math.sqrt(kx * kx + ky * ky)))
+            new.hip, new.knee = hip, { hip[1] + kx * k, hip[2] + ky * k }
+            new.foot = { leg.foot[1] + new.knee[1] - leg.knee[1], leg.foot[2] + new.knee[2] - leg.knee[2] }
+            if leg.wide then new.wide = { math.max(0.9, math.min(1.05, leg.wide[1] or 1)), leg.wide[2], leg.wide[3] } end
+            out[side] = new
+        end
+        return out
+    end
+    local done = {}
+    for key, pose in pairs(P) do
+        if type(pose) == "table" and not done[pose] and pose.legs and pose.legs.left and pose.legs.right and pose.helmet and not pose.dead then
+            done[pose] = true
+            local stands = clone(pose.stands or {})
+            local head, body, legs = stands.helmet or pose.helmet, stands.body or pose.body or {}, {}
+            for _, side in ipairs({ "left", "right" }) do
+                legs[side] = clone(pose.legs[side])
+                for k, v in pairs(stands.legs and stands.legs[side] or {}) do legs[side][k] = v end
+            end
+            local own = stands.legs and stands.loose or stands -- the American's own stay as they were measured
+            own.legs = placed(legs, { head[1] + (body.x or 0), head[2] + (body.y or 0) })
+            pose.stands = stands
         end
     end
 end

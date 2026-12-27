@@ -402,6 +402,38 @@ local function checkHands()
     assert(math.abs(a[1] - s[3]) + math.abs(a[2] - s[4]) < 0.01 and b[1] - a[1] > 3, "the elbow is the game's, and comes along with a hand that is moved")
 end
 
+-- In the engine's own poses a joined man is whole: no forearm folded flat on its upper arm, no hand snapped off its wrist, and lying down his legs
+-- come out from under the middle of his back.
+local function checkWhole()
+    modLibrary = { readModFile = function(_, rel)
+        local f = io.open(REPO .. "templates/live/" .. rel:match("[^/]+$"), "rb")
+        local text = f and f:read("*a")
+        if f then f:close() end
+        return text and love.filesystem.newFileData(text, rel)
+    end }
+    for _, base in ipairs({ "axis", "allied", "feld", "french" }) do
+        local name = "whole_" .. base
+        local kit = modularSoldiers.newUnit({ name = name, base = base })
+        assert(modularSoldiers.paint(name, "test", "templates/live") > 0)
+        for state in pairs(soldierPoses) do
+            local pose = type(state) == "string" and not state:find("@") and soldierPoses.get(state, name)
+            if type(pose) == "table" and pose.helmet and not pose.dead then
+                pose = soldierRig.joinedPose(kit, pose)
+                local at = base .. " " .. state
+                for side, b in pairs(soldierRig.bones(kit, pose) or {}) do
+                    local ux, uy, fx, fy = b.elbow[1] - b.shoulder[1], b.elbow[2] - b.shoulder[2], b.hand[1] - b.elbow[1], b.hand[2] - b.elbow[2]
+                    local fold = math.deg(math.acos(math.max(-1, math.min(1, (ux * fx + uy * fy) / math.sqrt((ux * ux + uy * uy) * (fx * fx + fy * fy))))))
+                    assert(fold < 150 and math.abs(b.wrist) <= 16.1, ("%s, %s arm: folded by %d, wrist by %d"):format(at, side, fold, b.wrist))
+                end
+                if pose.legs then
+                    local neck = pose.helmet[1] + (pose.body.x or 0)
+                    assert(math.abs((pose.legs.left.hip[1] + pose.legs.right.hip[1]) / 2 - neck) < 1, at .. ": his legs lie beside him")
+                end
+            end
+        end
+    end
+end
+
 -- The fallen man out of pieces: his limbs go where the pose puts them, what he carries for the view from above stays off, and a sheet that
 -- has him as one picture still shows that.
 local function checkFallen()
@@ -516,7 +548,7 @@ local function run(case)
     if case == "painted" then checkSheets() end
     if case == "edges" then checkEdges() end
     if case == "sets" then return checkSets(), print("PASS sets") end
-    if case == "drawn" then return checkDrawn(), checkLimbSeen(), checkNumbers(), checkViews(), checkHands(), checkFallen(), print("PASS drawn") end
+    if case == "drawn" then return checkDrawn(), checkLimbSeen(), checkNumbers(), checkViews(), checkHands(), checkFallen(), checkWhole(), print("PASS drawn") end
     local variants = { s[4] }
     for _, v in ipairs(s[5] or {}) do variants[#variants + 1] = v end
     for _, v in ipairs(variants) do

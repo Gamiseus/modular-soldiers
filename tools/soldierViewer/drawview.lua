@@ -23,7 +23,7 @@ local ANGLES = { 0, 30, 60, 90, 120, 150 }
 function M.use(viewer) V = viewer B.use(viewer) end
 function M.open(d)
     doc, drag, cur = d, nil, nil
-    cam.free, s.piece, s.thing, s.point, s.over = false, nil, nil, nil, nil
+    cam.free, s.piece, s.thing, s.point, s.over, s.left, s.held = false, nil, nil, nil, nil, nil, nil
     B.open(d)
 end
 local function drawing() return doc.data.drawing end
@@ -38,6 +38,7 @@ local function label(name) local at = doc.live[name] and doc.live[name].at retur
 
 -- ------------------------------------------------------------------ the piece that is open
 local function current()
+    E.ink = (doc.data.lineColor or "14151a"):gsub("#", ""):lower()
     local p = s.piece and drawing() and drawing().pieces[s.piece]
     if not p then cur = nil return nil end
     if not cur or cur.name ~= s.piece or cur.inner ~= p.inner then
@@ -52,6 +53,7 @@ local function thing() local c = current() return c and s.thing and c.number[s.t
 local function choose(name)
     if name == s.piece then return end
     s.piece, s.thing, s.point, cam.free = name, nil, nil, false
+    cam.r = nil -- until it is drawn: the second press of a double click may come first
 end
 M.choose = choose
 local function pickAt(from) -- what begins there, or first after it
@@ -211,9 +213,9 @@ local function drawPiece(r)
     soldierSvg.live(nil, (numbers(name)))
     local x0, y0, x1, y1 = soldierSvg.bounds(soldierSvg.piece(doc.shared .. current().inner))
     soldierSvg.live()
-    if not cam.free then -- fitted once: the view holds still while something in it is dragged
+    if not cam.free or cam.free == "fitted" and (cam.wide ~= r.w or cam.high ~= r.h) then -- fitted once: the view holds still while something in it is dragged
         cam:show(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)
-        cam.free = true
+        cam.free, cam.wide, cam.high = "fitted", r.w, r.h
     end
     lg.setScissor(r.x, r.y, r.w, r.h)
     U.ground(r)
@@ -464,6 +466,46 @@ local function add(what)
     elseif what == "line" then insert(pos, E.line(("M%s %sC%s %s %s %s %s %s"):format(n(x - 4), n(y), n(x - 1.5), n(y - 1), n(x + 1.5), n(y + 1), n(x + 4), n(y)), E.shade(color, "808080", "404040"), 0.8))
     else insert(pos, ('\n<path data-name="patch" d="%s" fill="#%s" opacity="0.7"/>'):format(E.oval(x, y, 2.5, 2), color)) end
 end
+local function title(node)
+    local name = node.at["data-name"]
+    if name then return name:sub(1, 1):upper() .. name:sub(2) end
+    return node.tag == "image" and "Picture" or node.tag == "g" and "Group" or "Shape"
+end
+-- Colours what `takes` picks among all his pieces' things of one colour
+local function recolorAll(was, now, takes)
+    doc:edit(function(d)
+        for _, name in ipairs(d.drawing.order) do
+            local p = d.drawing.pieces[name]
+            if p.inner:lower():find("#" .. was, 1, true) then
+                local edits = {}
+                for _, t in ipairs(E.things(E.open(p.inner))) do
+                    if E.color(t.node) == was and takes(t.node) then for _, e in ipairs(E.recolor(p.inner, t.node, was, now, s.shades)) do edits[#edits + 1] = e end end
+                end
+                p.inner = E.apply(p.inner, edits)
+            end
+        end
+    end, "colour everywhere")
+end
+local function akin(a, b) -- "helmet" and "helmet brim": names that share a word
+    for word in (a or ""):lower():gmatch("%a%a%a%a+") do if (" " .. (b or ""):lower() .. " "):find("%A" .. word .. "%A") then return true end end
+    return false
+end
+-- After one thing got a new colour: what belongs to it, in any piece, and still has the old one
+local function leftBehind(node)
+    local l = s.left
+    if not (l and l.piece == s.piece and l.thing == node.number and E.color(node) == l.now) then return {} end
+    if l.of == doc.data.drawing and l.inner == cur.inner then return l.found end
+    l.found, l.of, l.inner = {}, doc.data.drawing, cur.inner
+    for _, name in ipairs(drawing().order) do
+        local inner = drawing().pieces[name].inner
+        if inner:lower():find("#" .. l.was, 1, true) then
+            for _, t in ipairs(E.things(E.open(inner))) do
+                if E.color(t.node) == l.was and akin(l.name, t.node.at["data-name"]) then l.found[#l.found + 1] = title(t.node) .. " (" .. label(name) .. ")" end
+            end
+        end
+    end
+    return l.found
+end
 local function recolor(now)
     local node = thing()
     local was = node and E.color(node)
@@ -471,19 +513,11 @@ local function recolor(now)
     now = now:gsub("#", ""):lower()
     if not now:match("^%x%x%x%x%x%x$") or now == was then return end
     s.color = now
-    if not s.everywhere then return change(E.recolor(cur.inner, node, was, now, s.shades), "colour") end
-    doc:edit(function(d)
-        for _, name in ipairs(d.drawing.order) do
-            local p = d.drawing.pieces[name]
-            if p.inner:lower():find("#" .. was, 1, true) then
-                local edits = {}
-                for _, t in ipairs(E.things(E.open(p.inner))) do
-                    if E.color(t.node) == was then for _, e in ipairs(E.recolor(p.inner, t.node, was, now, s.shades)) do edits[#edits + 1] = e end end
-                end
-                p.inner = E.apply(p.inner, edits)
-            end
-        end
-    end, "colour everywhere")
+    if s.everywhere then return recolorAll(was, now, function() return true end) end
+    local l = s.left -- a colour that is dragged comes in many steps: the first is the old one
+    if not (l and l.piece == s.piece and l.thing == node.number and l.now == was and not l.done) then l = { was = was, piece = s.piece, thing = node.number, name = node.at["data-name"] } end
+    s.left = { was = l.was, now = now, piece = l.piece, thing = l.thing, name = l.name }
+    change(E.recolor(cur.inner, node, was, now, s.shades), "colour")
 end
 local function across() -- the same drawing for the limb of the other side
     local name = s.piece
@@ -515,6 +549,7 @@ local function grab(x, y) -- a handle of the picked thing under the mouse
     return best
 end
 function M.mousepressed(x, y, button)
+    s.held = nil
     if U.inside(rects.bar, x, y) then drag = { kind = "split" } return end
     if U.inside(rects.grid, x, y) then s.pose = B.cell(x, y) or s.pose return end
     if U.inside(rects.man, x, y) then
@@ -533,6 +568,7 @@ function M.mousepressed(x, y, button)
         s.bend = ANGLES[s.bendAt]
         return
     end
+    if not cam.r then return end
     if button > 1 or love.keyboard.isDown("space") then drag = { kind = "pan", cam = cam } return end
     local ux, uy = cam:from(x, y)
     local h = grab(x, y)
@@ -562,7 +598,7 @@ end
 function M.mousemoved(x, y, dx, dy)
     if not drag then
         s.over, s.shown = nil, nil
-        if rects.piece and current() and U.inside(rects.piece, x, y) then
+        if cam.r and rects.piece and current() and U.inside(rects.piece, x, y) then
             local node = under(cam:from(x, y))
             s.over = node and node.number
         elseif U.inside(rects.man, x, y) then s.shown = B.at(s.pose, x, y)
@@ -599,12 +635,15 @@ function M.mousemoved(x, y, dx, dy)
     end
     put(E.apply(drag.base, edits), "drag " .. drag.n)
 end
-function M.mousereleased() drag = nil end
+function M.mousereleased()
+    if drag and drag.kind == "body" and drag.going then s.held = s.thing end -- why it didn't move is said until the next press
+    drag = nil
+end
 function M.wheelmoved(dy, x, y)
     if U.inside(rects.grid, x, y) then return B.scroll(dy) end
     if U.inside(rects.man, x, y) then return B.cam:wheel(x, y, dy) end
     if not current() then return U.scroll(grid, dy) end
-    if rects.piece and U.inside(rects.piece, x, y) then cam:wheel(x, y, dy) end
+    if cam.r and rects.piece and U.inside(rects.piece, x, y) then cam:wheel(x, y, dy) end
 end
 function M.keypressed(key)
     if key == "home" or key == "0" then cam.free, B.cam.free = false, false return true end
@@ -654,11 +693,6 @@ local function bound(fn)
     end
 end
 
-local function title(node)
-    local name = node.at["data-name"]
-    if name then return name:sub(1, 1):upper() .. name:sub(2) end
-    return node.tag == "image" and "Picture" or node.tag == "g" and "Group" or "Shape"
-end
 local function begin(name, box) -- a first shape for a part that has none
     local long = box[8] and box[8] - box[6]
     doc:addPiece(name, ('<g id="%s" transform="translate(%s %s)">'):format(name, E.number(box[1] + box[5]), E.number(box[2] + box[6])),
@@ -767,6 +801,15 @@ local function thingPanel(p, node)
         p:color("colour", "Colour", "#" .. color, bound(function(_, v) recolor(v) end))
         p:check("shades", "Its shades follow", s.shades, function(v) s.shades = v end, "Light, rim, folds and seams on it change with it")
         p:check("everywhere", "Everywhere", s.everywhere, function(v) s.everywhere = v end, "Everything of this colour in all his pieces")
+        local left = leftBehind(node)
+        if #left > 0 then
+            p:text("Still in the old colour: " .. table.concat(left, ", ", 1, math.min(4, #left)) .. (#left > 4 and (" and %d more"):format(#left - 4) or "") .. ".")
+            p:buttons({ { "colour those", "Colour those too", function()
+                local l = s.left
+                l.done = true
+                recolorAll(l.was, l.now, function(other) return akin(l.name, other.at["data-name"]) end)
+            end } })
+        end
     end
     local widest = 0
     for _, shape in ipairs(shapes(node)) do widest = math.max(widest, shape.half * 2) end
@@ -926,10 +969,10 @@ end
 
 function M.hint()
     local node = thing()
-    if drag and drag.kind == "body" and drag.going then return "This is the piece itself, and it sits on its joint. Hold Shift to move it all the same.", "set" end
+    if (drag and drag.kind == "body" and drag.going) or (node and s.held == node.number) then return "This is the piece itself, and it sits on its joint. Hold Shift to move it all the same.", "set" end
     if drag and drag.kind == "point" then return "Hold Ctrl to keep it straight. How much of the line comes along is set above." end
     if node then
-        return node.at["data-name"] == "fold" and "Drag its ends or its middle, or all of it. Arrow keys nudge it." or "Drag a point, or the whole shape. Delete takes the picked point out, Backspace the shape."
+        return node.at["data-name"] == "fold" and "Drag its ends or its middle, or all of it. Arrow keys nudge it." or (isBody(node) and "Drag a point, or the whole shape with Shift." or "Drag a point, or the whole shape.") .. " Delete takes the picked point out, Backspace the shape."
     end
     if current() then return "Click a shape to change it. Wheel zooms, right button moves, Esc goes back to all pieces." end
     if s.shown then return label(s.shown) .. ": click to open its drawing." end

@@ -115,7 +115,7 @@ Open him in QM Engine and pick **Drawing**.
   150 degrees.
 - Drag a point, or a whole shape. **Takes along** says how much of the line near a point goes with it. The outline of the
   piece itself only moves with Shift, since it sits on its joints.
-- **Colour** changes a shape with its light and shade. With **Everywhere** all shapes of that colour change, in every piece.
+- **Colour** changes a shape with its light and shade. When parts that belong to it, such as a helmet's brim or the fallen man's helmet, still have the old colour, **Colour those too** changes them as well. With **Everywhere** all shapes of that colour change, in every piece.
 - **Add shape**, **Fold**, **Line** and **Patch** put something new on the piece. Under **Shows** it can depend on the bend.
 - **Copy to the other side** mirrors a limb, and **New part** makes a part of his own.
 - **Its code** is the SVG of the picked shape. It can be copied out, changed and put back.

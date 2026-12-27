@@ -36,6 +36,8 @@ local docs, doc, chosen = {}, nil, nil
 local entries, modId = {}, "" -- what LIST holds
 
 local function find(name, folder, list)
+    -- a folder of Modular Creatures has files of the same names
+    for _, other in ipairs({ "creature.lua", "plan.lua" }) do if love.filesystem.getInfo("project" .. folder .. "/" .. other) then return list end end
     for _, item in ipairs(love.filesystem.getDirectoryItems("project" .. folder)) do
         local path = folder .. "/" .. item
         local info = love.filesystem.getInfo("project" .. path)
@@ -460,8 +462,8 @@ local function newPanel(p)
             p:text("The sheet has each part of him in a box of its own, as Modular Soldiers draws it. What you paint shows in all his poses.")
         else p:text("Frames without a picture are the game's own. Start in Sets: pick a frame and draw a picture for it.") end
     end
-    if form.wrong then p:text(form.wrong, "bad") end
     p:buttons({ { "make", form.existing and "Put him in" or "Make him", make, on = true }, { "cancel", "Cancel", function() form = nil end } })
+    if form.wrong then p:text(form.wrong, "bad") end
 end
 
 -- ------------------------------------------------------------------ the panels
@@ -515,12 +517,14 @@ function love.keypressed(key)
     end
 end
 love.keyreleased, love.textinput = nil, nil
-function love.mousepressed(x, y, button) if doc then view.mousepressed(x, y, button, plugin) end end
-function love.mousemoved(x, y, dx, dy) if doc and view.mousemoved then view.mousemoved(x, y, dx, dy) end end
+-- The mouse means what is on the screen: nothing in a view that isn't drawn yet.
+local seen
+function love.mousepressed(x, y, button) if doc and seen == view then view.mousepressed(x, y, button, plugin) end end
+function love.mousemoved(x, y, dx, dy) if doc and seen == view and view.mousemoved then view.mousemoved(x, y, dx, dy) end end
 function love.mousereleased(x, y, button) if doc and view.mousereleased then view.mousereleased(x, y, button) end end
 function love.wheelmoved(_, dy)
     local x, y = love.mouse.getPosition()
-    if doc then view.wheelmoved(dy, x, y) end
+    if doc and seen == view then view.wheelmoved(dy, x, y) end
 end
 
 local next_look, next_stamp = 0, 0
@@ -580,5 +584,6 @@ end
 function love.draw()
     if not doc then return end
     view.draw(lg.getDimensions())
+    seen = view
     lg.setColor(1, 1, 1)
 end

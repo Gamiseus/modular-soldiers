@@ -95,8 +95,15 @@ try:
     q.until(lambda: q.state.get("title") == "Marsh Guard", "the new soldier")
     read = lambda name: open(os.path.join(mod, "soldiers", "marsh_guard", name), encoding="utf-8", newline="").read()
     was = read("parts.svg")
+    q.on("Torso, lying flat")
+    q.on("Canteen")
+    q.until(lambda: q.row("Colour"), "the canteen's colour")
+    line = re.search(r'lineColor = "(\w+)"', read("parts.lua"))[1]
+    canteen = q.row("Colour")[1]["value"].lower()
+    assert canteen != "#" + line, "the line round the canteen is taken for its cloth"
     q.on("Left upper arm")
     q.on("Sleeve")
+    q.until(lambda: (q.row("Colour") or (0, {"value": canteen}))[1]["value"].lower() != canteen, "the sleeve's colour")
     q.on("Colour", "#aa2211")
     q.until(lambda: q.state.get("dirty"), "the colour")
     q.on("Poses")

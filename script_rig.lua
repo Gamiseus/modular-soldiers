@@ -2313,6 +2313,7 @@ end
 -- The other hands are fists, which go straight on from the arm.
 R.FINGERS = { hook = 90, palm = 90, spread = 90, spread3 = 130, palmUp = 55, reloadMagazine = 100, fistBino = 0 }
 R.WRIST_BEND = 16 -- as far as a joined hand turns away from its forearm: more looks broken from above
+R.WRIST_POSE = 10 -- and as far as the engine's own poses bend it. They were measured with the game's hands, which are drawn bent
 
 local function wristBend(arm, forearm)
     if arm.wrist then return math.rad(arm.wrist) end -- the pose's own
@@ -2467,12 +2468,17 @@ end
 -- hand's own space (fingers to +y), so that it goes along wherever the arm does.
 -- pose.stands: where his joints are as the game's own men have them, for a man of their build: one in plates, or whose arms start elsewhere,
 -- stands as the pose says. The elbows (settled) go over into natural ones (naturalElbow) when somebody moves a hand.
-local joinedPoses = { [true] = setmetatable({}, { __mode = "k" }), [false] = setmetatable({}, { __mode = "k" }) }
+-- traced: his hands are the game's own (blocks.py), so he is one of its men, drawn to lie on its frames. Any other has stands.loose there, and
+-- no wrist that is bent further than a hand looks whole.
+local joinedPoses = {}
 function R.joinedPose(kit, pose)
     if not (pose and isJoined(kit)) then return pose end
     local s = kit.shoulders
     local usual = kit.joined ~= "pads" and math.abs(math.abs(s.left[1]) - 18) < 2.5 and math.abs(s.left[2] + 7) < 2.5
-    local joinedPoses = joinedPoses[usual]
+    local traced = kit.images and kit.images.handTrigger and true or false
+    local key = (usual and "usual" or "other") .. (traced and " traced" or "")
+    joinedPoses[key] = joinedPoses[key] or setmetatable({}, { __mode = "k" })
+    local joinedPoses = joinedPoses[key]
     local as = joinedPoses[pose]
     if as then return as end
     as = pose
@@ -2497,10 +2503,14 @@ function R.joinedPose(kit, pose)
     end
     if other then change("props", other) end
     if pose.stands and usual then
-        local at = R.merge({}, pose.stands)
+        local at = R.merge(pose.stands, not traced and pose.stands.loose or {})
+        at.loose = nil
         for _, side in ipairs({ "left", "right" }) do
             local arm = at[side]
-            if arm then arm.settled, arm.elbow = { arm.hand[1], arm.hand[2], arm.elbow[1], arm.elbow[2] }, nil end
+            if arm then
+                arm.settled, arm.elbow = { arm.hand[1], arm.hand[2], arm.elbow[1], arm.elbow[2] }, nil
+                if arm.wrist and not traced and not pose.dead then arm.wrist = math.max(-R.WRIST_POSE, math.min(R.WRIST_POSE, arm.wrist)) end
+            end
             if not pose[side] then at[side] = nil end
         end
         for key, value in pairs(R.merge(as, at)) do change(key, value) end
@@ -2719,7 +2729,7 @@ local function naturalElbow(arm, head, bodyAngle, more)
     local out, ahead = (H[1] - S[1]) * outX + (H[2] - S[2]) * outY, (H[2] - S[2]) * outX - (H[1] - S[1]) * outY
     if arm.side == "left" then ahead = -ahead end
     if not arm.prone and (reach <= 24 and out > 1.5 or reach <= 30 and out > 10 and ahead > 14) then
-        local fore = math.max(13, reach * 0.55)
+        local fore = math.min(math.max(13, reach * 0.55), math.max(1, reach - 2)) -- never past his shoulder
         return { H[1] - alongX * fore + outX, H[2] - alongY * fore + outY }
     elseif not arm.prone and (arm.holding or out > -4 and ahead > 20) and out > -14 and out <= 1.5 and ahead > 18 and ahead < 30 then
         local side, up = 5 - out, 9 - ahead
