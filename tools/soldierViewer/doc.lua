@@ -3,7 +3,7 @@
 -- A soldier is a folder of the open mod (parts.lua with parts.svg or parts.png,
 -- poses.lua, frames/), or one of the game's units. For those the poses are Modular Soldiers'
 -- own, and only that mod changes them.
---   doc.data     what an edit changes: own (poses), sets, shoulders, boxes, joined, pads, line, lineColor, items, and
+--   doc.data     what an edit changes: own (poses), sets, shoulders, boxes, joined, pads, line, lineColor, hems, items, wholeDead, and
 --                drawing: parts.svg in pieces, { order = names, pieces = { [name] = { open = its <g ...>, inner } } }
 --   doc.items    his painted pieces and finished pictures: { name, pixels, image, box }
 --   doc.look     script_sets.lua's view of him, made of the two
@@ -219,7 +219,7 @@ function D.folder(project, folder, used)
     local doc = fresh({ project = project, path = folder, at = at, kitName = used or base, poseKit = poseKit, unit = layout.kit or poses.kit or base, kit = kit, detail = detail, source = source, poses = list,
         items = {}, order = {}, natural = soldierKits.copy(kit.shoulders), painted = source ~= nil,
         data = { own = poses.poses or {}, sets = poses.sets or {}, boxes = {}, shoulders = layout.shoulders, joined = layout.joined or false, pads = layout.shoulderPads or false,
-            line = layout.line, lineColor = layout.lineColor, items = layout.items } })
+            line = layout.line, lineColor = layout.lineColor, hems = layout.hems, items = layout.items, wholeDead = layout.wholeDead } })
     kit.detail = detail
     doc.items_kit = modularSoldiers.painted.items(function(rel) local b = read(project .. "/" .. rel) return b and love.filesystem.newFileData(b, rel) end, folder, layout, detail)
     kit.items = doc.items_kit
@@ -376,7 +376,7 @@ function D:refresh()
     if not self.locked and not self.engine then
         kit.shoulders = { left = data.shoulders and data.shoulders.left or self.natural.left, right = data.shoulders and data.shoulders.right or self.natural.right }
         kit.joined = data.joined and (data.pads and "pads" or true) or false
-        kit.line = modularSoldiers.painted.line(data)
+        kit.line, kit.wholeDead = modularSoldiers.painted.line(data), data.wholeDead
         self.look.own, self.look.sets = data.own, data.sets
         self:redraw()
         self:holds()
@@ -542,6 +542,47 @@ function D:picture(name, pixels, detail) -- adds one, or without pixels takes it
     self:refresh()
 end
 
+-- The fallen man as one picture, or put together from his pieces like every other pose. He keeps both. Without a picture yet it begins as he
+-- lies now, with the line round him in it.
+function D:lies(whole)
+    if not whole or self.kit.images.dead then return self:edit(function(d) d.wholeDead = whole or nil end) end
+    local ok, pixels = pcall(soldierRig.bakePixels, self.kit, self.look:pose("dead"))
+    if not ok then return false, tostring(pixels) end
+    pixels:mapPixel(function(_, _, r, g, b, a) if a > 0 and a < 1 then return math.min(1, r / a), math.min(1, g / a), math.min(1, b / a), a end return r, g, b, a end)
+    local d, wide, high = self.detail, pixels:getDimensions()
+    local w, h, old = math.ceil(wide / d), math.ceil(high / d), self.data.boxes.dead
+    if not old or not self.data.drawing and (old[3] < w or old[4] < h) then -- a place below the others that he fits in. It stays when this is undone
+        local y = 0
+        for _, b in pairs(self.data.boxes) do y = math.max(y, b[2] + b[4]) end
+        local box = { 10, y + 10, w, h, w / 2, h / 2 }
+        self.data.boxes.dead = box
+        for _, step in ipairs(self.steps) do for _, which in ipairs({ "before", "after" }) do if step[which] and step[which].boxes then step[which].boxes.dead = copy(box) end end end
+        local none = love.image.newImageData(w * d, h * d)
+        self.items.dead = { name = "dead", piece = true, pixels = none, image = newImage(none, d) }
+        if not (old or self.data.drawing) then self.order[#self.order + 1] = "dead" end
+    end
+    local box = self.data.boxes.dead
+    if self.data.drawing then
+        return self:edit(function(data)
+            data.wholeDead = true
+            data.drawing.order[#data.drawing.order + 1] = "dead"
+            data.drawing.pieces.dead = { open = ('<g id="dead" data-line="none" transform="translate(%s %s)">'):format(number(box[1] + box[5]), number(box[2] + box[6])),
+                inner = ('<image data-name="fallen man" x="%s" y="%s" width="%s" height="%s" href="data:image/png;base64,%s"/>'):format(number(-wide / d / 2), number(-high / d / 2),
+                    number(wide / d), number(high / d), love.data.encode("string", "base64", pixels:encode("png"):getString())) }
+        end)
+    end
+    local before, was = copy(self.data), self.items.dead.pixels:clone()
+    local now = love.image.newImageData(was:getDimensions())
+    local x, y = math.floor(box[5] * d - wide / 2 + 0.5), math.floor(box[6] * d - high / 2 + 0.5)
+    now:paste(pixels, math.max(0, x), math.max(0, y), math.max(0, -x), math.max(0, -y), wide, high)
+    setPixels(self, "dead", now)
+    self.data.wholeDead, box.line = true, false
+    self:painted_over({ { name = "dead", before = was } }, before)
+    self:cut("dead")
+    self:refresh()
+    return true
+end
+
 -- ------------------------------------------------------------------ poses
 -- The pose this one starts from, before what was changed.
 function D:start(name)
@@ -650,11 +691,13 @@ local function savedParts(self)
     local text, data = self.source, self.data
     local was = run(self.source, "parts.lua") or {}
     for name, box in pairs(data.boxes) do if not same(box, was.pieces[name]) then
+        if not was.pieces[name] then text = text:gsub("\n%s*pieces%s*=%s*{", "%0\n    " .. name .. " = { 0 },", 1) end
         text = text:gsub("(%f[%w_]" .. name .. "%s*=%s*{)([^{}]*)}", function(start, inside)
             local rest = inside:gsub("^[%s%d%.,%-+eE]*", "")
             local numbers = {}
             for i = 1, box[7] and 8 or 6 do numbers[i] = number(box[i]) end
-            rest = rest:gsub("%s+$", "")
+            rest = rest:gsub(",?%s*%f[%w]line%s*=%s*%a+", ""):gsub("^%s*,%s*", ""):gsub("%s+$", "")
+            if box.line == false then rest = "line = false" .. (rest ~= "" and ", " .. rest or "") end
             return start .. " " .. table.concat(numbers, ", ") .. (rest ~= "" and ", " .. rest or "") .. " }"
         end, 1)
     end end
@@ -664,6 +707,7 @@ local function savedParts(self)
     set("shoulderPads", data.pads)
     set("line", data.line)
     set("lineColor", data.lineColor)
+    set("wholeDead", data.wholeDead)
     if (was.items == false) ~= (data.items == false) then text = put(text, "items", data.items) end
     if (was.detail or 1) ~= self.detail then text = put(text, "detail", self.detail) end
     -- a file that is written in a way this doesn't know keeps its own text

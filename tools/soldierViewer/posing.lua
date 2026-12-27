@@ -666,7 +666,8 @@ function M.inspector(p, plugin)
     end
     if doc.engine then p:text("Every soldier who has this pose gets the change. It goes to script_poseEdits.lua.") end
     local fallen = soldierRig.isFallen(doc.kit, whole)
-    if whole.dead and not fallen then p:text("This soldier's body on the ground is one picture. With pieces of its own, a head and a chest from the front, it is put together here like every other pose.") return end
+    if whole.dead and not fallen then p:text(doc.kit.images.deadHead and doc.kit.images.deadChest and "The fallen man is one picture. He has the pieces too: under Drawing or Parts, \"The fallen man\" puts him together, and then he can be posed here."
+        or "This soldier's body on the ground is one picture. With pieces of its own, a head and a chest from the front, it is put together here like every other pose.") return end
 
     if custom then p:field("name", "Name", s.pose, function(v) local why = M.rename(s.pose, v) if why then qm.say(why) end end) end
     if own then

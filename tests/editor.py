@@ -167,6 +167,21 @@ try:
     assert re.search(r"dead = \{ waist = 12 \}", read("poses.lua")), read("poses.lua")
     q.done.clear()
 
+    # He can be one picture instead, which begins as he lies, and keeps his pieces.
+    q.on("Drawing")
+    q.on("Body on the ground")
+    q.until(lambda: q.row("Dark line round it"), "the fallen man as one picture")
+    q.tell("save", turn=6)
+    q.until(lambda: "saved" in q.done, "the save with one picture")
+    assert "wholeDead = true" in read("parts.lua") and re.search(r'<g id="dead" data-line="none"[^>]*><image', read("parts.svg")) and 'id="deadChest"' in read("parts.svg")
+    q.done.clear()
+    q.tell("undo")
+    q.until(lambda: q.state.get("dirty"), "the step back")
+    q.tell("save", turn=7)
+    q.until(lambda: "saved" in q.done, "the save with his pieces")
+    assert "wholeDead" not in read("parts.lua") and 'id="dead"' not in read("parts.svg")
+    q.done.clear()
+
     # Live mode: he stops between two frames, and what he looks like there becomes a pose between them.
     q.on("Sets")
     q.on("Speed", 5)

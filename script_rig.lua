@@ -1786,7 +1786,8 @@ end
 
 -- The fallen man lies on his back and is seen from the front. A joined sheet with deadHead and deadChest has him put together out of
 -- pieces like every other pose: deadHips, his arms and legs, boots and hands. What isn't there as a piece of its own (deadThighLeft
--- and so on) is the one he wears standing. A sheet with nothing but `dead` shows that picture.
+-- and so on) is the one he wears standing. A sheet with nothing but `dead` shows that picture, and so does one that has both and says
+-- wholeDead = true.
 -- From his neck, where the joints of chest and hips lie: a sheet can say otherwise, fallen = { shoulder = { 14, 6 }, waist = 33 }.
 R.FALLEN = { shoulder = { 12.6, 8 }, waist = 30, upper = 13, fore = 15 } -- upper, fore: how long his arm is from the front
 
@@ -1848,6 +1849,7 @@ end
 -- see R.FALLEN
 local isJoined
 local function isFallen(kit, pose)
+    if kit.wholeDead and piece(kit, "dead") then return false end
     return pose.dead and pose.helmet and piece(kit, "deadHead") and piece(kit, "deadChest") and isJoined(kit) and true or false
 end
 R.isFallen = isFallen
@@ -3003,7 +3005,8 @@ function R.bakePixels(kit, pose)
     -- (up to 7 pixels past the frame; tests/engineTest edges checks them all).
     -- The game anchors frames at their centre, so pad equally on both sides.
     local whole = pose.dead and not isFallen(kit, pose) -- the fallen man as one picture
-    if not whole then w, h = w + 16, h + 16 end
+    local body = whole and piece(kit, "dead")
+    if not whole or body and kit.joined then w, h = w + 16, h + 16 end -- a joined man's picture gets its line here, which needs the room
     -- those crops fit the game's own men; a painted one may carry skis or wear a cloak
     if not pose.dead and kit.images then w, h = math.max(w, R.SIZE + 16), math.max(h, R.SIZE + 16) end
     -- multisampled so shape edges blend like the game's soft-edged art
@@ -3027,12 +3030,11 @@ function R.bakePixels(kit, pose)
     -- then report)
     -- pose.dead: the front-view dead body (script_dead.lua), not top-down
     local ok2, err
-    if whole and piece(kit, "dead") then
-        -- a painted body on the ground (script_paint.lua), centred
-        local body = piece(kit, "dead")
+    if body then
+        -- a painted body on the ground (script_paint.lua), centred. bare: it has its line already
         ok2, err = pcall(function()
             useLine(kit)
-            if kit.joined then R.outlined(lineWidth, 1, function() drawPiece(body, 0, 0) end) else drawPiece(body, 0, 0) end
+            if kit.joined and not body.bare then R.outlined(lineWidth, 1, function() drawPiece(body, 0, 0) end) else drawPiece(body, 0, 0) end
         end)
     elseif whole and soldierDead then
         ok2, err = pcall(soldierDead.draw, kit, pose)

@@ -29,7 +29,8 @@ function L.piece(drawn, box, detail)
         folds = tonumber(drawn.at and drawn.at["data-folds"]), point = tonumber(drawn.at and drawn.at["data-point"]),
         squeeze = tonumber(drawn.at and drawn.at["data-squeeze"]),
         -- "333333" or "333333 1.8": the fold in its crook is one line in that colour and width, as men drawn in ink have it
-        crease = drawn.at and drawn.at["data-crease"] }
+        crease = drawn.at and drawn.at["data-crease"],
+        bare = box.line == false or drawn.at and drawn.at["data-line"] == "none" } -- `dead`, when its line is drawn in it
     if #p.live == 0 then return nil end
     return setmetatable(p, { __index = function(t, k)
         if k ~= "image" and k ~= "edges" and k ~= "pivot" then return nil end

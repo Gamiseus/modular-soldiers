@@ -85,7 +85,7 @@ A group with `data-on` is a part the game's soldiers don't have, such as a satch
 
 | Attribute | What it says |
 |---|---|
-| `data-on` | What it moves with: `torso`, `head`, `leftArm`, `leftForearm`, `leftHand`, `leftThigh`, `leftShin`, and the same with `right`. `hips` for the [fallen man](painting-units.md#the-fallen-man-in-pieces) |
+| `data-on` | What it moves with: `torso`, `head`, `leftArm`, `leftForearm`, `leftHand`, `leftThigh`, `leftShin`, and the same with `right`. `hips` for the [fallen man](painting-units.md#the-fallen-man-in-pieces), who can also be [one picture](painting-units.md#one-picture-or-pieces) |
 | `data-order` | What it lies over: legs 10, arms 20, body 30, head 40. Without it 34, on his back and under his head |
 | `data-poses` | When he wears it: `upright`, `hunched`, `lying`, `fallen`. Without it always, except on the fallen man, who is seen from the front |
 | `data-line="none"` | No dark line round it |

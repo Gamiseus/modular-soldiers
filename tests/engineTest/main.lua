@@ -483,6 +483,18 @@ local function checkFallen()
     local tall = soldierPoses.get("dead", "officer")
     assert(tall.size[2] == 123 and tall.helmet[2] == pose.helmet[2] + 3.5 and tall.legs.right.foot[2] == pose.legs.right.foot[2] + 3.5)
 
+    -- both on one sheet: the pieces, unless he says otherwise. A picture that has its line gets no second one
+    kit.wholeDead = true
+    assert(soldierRig.isFallen(kit, pose), "no picture to show: still put together")
+    kit.images.dead = red("dead")
+    assert(not soldierRig.isFallen(kit, pose))
+    local function dark() local n = 0 soldierRig.bakePixels(kit, pose):mapPixel(function(_, _, r, g, b_, a_) if a_ > 0.9 and r < 0.3 then n = n + 1 end return r, g, b_, a_ end) return n end
+    local lined = dark()
+    kit.images.dead.bare = true
+    assert(lined > 100 and dark() == 0, "one line round the picture, or none")
+    kit.wholeDead = nil
+    assert(soldierRig.isFallen(kit, pose), "and back to his pieces")
+
     kit.images.deadChest = nil
     kit.images.dead = red("dead")
     assert(not soldierRig.isFallen(kit, pose) and soldierRig.layers(kit, pose) == nil and soldierRig.bones(kit, pose) == nil)

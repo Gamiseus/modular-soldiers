@@ -125,7 +125,7 @@ function P.makePiece(pixels, box, includesBoot, detail, name)
     end
     return { image = love.graphics.newImage(pixels, { dpiscale = detail }), pivot = pivot, ax = box[5], ay = box[6], bx = box[7], by = box[8],
         folds = tonumber(box.folds), point = tonumber(box.point), crease = type(box.crease) == "string" and box.crease or nil, -- as data-folds, data-point, data-crease in a drawing
-        includesBoot = includesBoot, angle = box.angle, mirrored = box.mirrored, state = box.state,
+        bare = box.line == false, includesBoot = includesBoot, angle = box.angle, mirrored = box.mirrored, state = box.state,
         completeCrouch = box.completeCrouch == true, edges = (box[7] or name and name:find("^hand")) and edgesOf(pixels, box, detail) or nil }
 end
 
@@ -242,12 +242,14 @@ function P.load(modId, folder)
         if not (drawn and drawn.pieces[part.name]) then extras[#extras + 1] = part end
     end
     return pieces, count, detail, layout.joined and (layout.shoulderPads and "pads" or true) or false,
-        P.items(function(rel) return readFile(modId, rel) end, folder, layout, detail, drawn), P.line(layout), layout.shoulders, extras[1] and extras or nil, type(layout.fallen) == "table" and layout.fallen or nil
+        P.items(function(rel) return readFile(modId, rel) end, folder, layout, detail, drawn), P.line(layout), layout.shoulders, extras[1] and extras or nil, type(layout.fallen) == "table" and layout.fallen or nil, layout.wholeDead
 end
 
 -- Where the arms are joined, when the sheet says so: { left = { x, y }, right = { x, y } } from the middle of his head.
-local function setShoulders(kit, at, fallen) -- fallen: the same for the man on his back (script_rig.lua: R.FALLEN)
+-- fallen: the same for the man on his back (script_rig.lua: R.FALLEN). whole: that one is the picture `dead`, also when he has the pieces.
+local function setShoulders(kit, at, fallen, whole)
     kit.fallen = fallen or kit.fallen
+    if whole ~= nil then kit.wholeDead = whole end
     if type(at) ~= "table" then return end
     kit.shoulders = { left = at.left or kit.shoulders.left, right = at.right or kit.shoulders.right }
 end
@@ -268,8 +270,8 @@ function M.paint(kitName, modId, folder)
         print("[modularSoldiers] paint: no kit " .. tostring(kitName))
         return 0
     end
-    local pieces, count, detail, joined, items, line, shoulders, extras, fallen = P.load(modId, folder)
-    setShoulders(kit, shoulders, fallen)
+    local pieces, count, detail, joined, items, line, shoulders, extras, fallen, whole = P.load(modId, folder)
+    setShoulders(kit, shoulders, fallen, whole)
     attach(kit, kitName, modId, folder, joined ~= nil)
     kit.images = kit.images or {}
     kit.items = items or kit.items
@@ -295,7 +297,7 @@ function M.newUnit(u)
     end
     local kit = soldierKits.copy(base)
     kit.name = u.name
-    kit.images = nil
+    kit.images, kit.wholeDead = nil, nil
     soldierKits[u.name] = kit
     if soldierPoses and soldierPoses.addKit then soldierPoses.addKit(u.name, u.base, true) end
     -- displayName = false: soldiers given this look keep their names
@@ -316,9 +318,9 @@ function M.reskin(tag, modId, folder)
         return 0
     end
     local kit = soldierKits.copy(base) -- a copy, so units built on this kit keep the plain look
-    local pieces, count, detail, joined, items, line, shoulders, extras, fallen = P.load(modId, folder)
+    local pieces, count, detail, joined, items, line, shoulders, extras, fallen, whole = P.load(modId, folder)
     kit.images, kit.detail, kit.joined, kit.items, kit.line, kit.extras = pieces, detail, joined or false, items, line, extras
-    setShoulders(kit, shoulders, fallen)
+    setShoulders(kit, shoulders, fallen, whole)
     attach(kit, kitName, modId, folder, joined ~= nil)
     P.reskins[tag] = { kit = kit, poseKit = kitName, frames = {} }
     for alias, of in pairs(KIT_OF) do -- reskinning the sarge reskins the grunts too

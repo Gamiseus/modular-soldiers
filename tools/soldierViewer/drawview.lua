@@ -714,7 +714,10 @@ function M.side(p)
     local function one(name)
         if not drawing().pieces[name] then
             local box = doc.data.boxes[name]
-            if box and not doc.kit.images[name] then
+            if name == "dead" and doc.kit.images.deadHead and doc.kit.images.deadChest then
+                p:item("piece dead", label(name), false, function() doc:lies(true) if drawing().pieces.dead then choose("dead") end end,
+                    { right = "in pieces", dim = true, tip = "He is put together from the pieces for the fallen man. Click to have him as one picture" })
+            elseif box and not doc.kit.images[name] then
                 p:item("piece " .. name, label(name), false, function() begin(name, box) end, { right = "empty", dim = true, tip = "Not drawn, so Modular Soldiers draws this part. Click to begin one" })
             end
             return
@@ -905,6 +908,7 @@ local function piecePanel(p)
         if first then row[1] = { "see", "Show one", function() s.pose = first end } end
         if other then row[#row + 1] = { "across", "Copy to the other side", mirror, tip = "Mirrored, in place of " .. label(other):lower() } end
         if #row > 0 then p:buttons(row) end
+        if name == "dead" then p:check("lined", "Dark line round it", at["data-line"] ~= "none", function(v) openTag({ ["data-line"] = not v and "none" or false }) end, "Off, when it is drawn in the picture") end
     end
     local half, _, other, far = limb(name)
     if half and box and box[8] then

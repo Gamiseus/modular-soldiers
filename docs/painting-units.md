@@ -52,7 +52,7 @@ shows soldiers at half size, so the boxes are twice the size he appears on scree
 | `shinLeft`, `shinRight` | Knee to ankle, including any gaiter | Hangs from the knee, stretched to the ankle |
 | `bootDown` | Complete boot with its toe dug in, seen from the heel | Sits at the ankle and turns with the shin |
 | `bootSide` | Complete boot lying on its side | Sits at the ankle and turns with the shin and the pose's foot angle |
-| `dead` | The body on the ground, seen from the front | Shown as it is, centred. A joined sheet can have him [in pieces](#the-fallen-man-in-pieces) instead |
+| `dead` | The body on the ground, seen from the front | Shown as it is, centred. A joined sheet can have him [in pieces](#the-fallen-man-in-pieces) instead, or [both](#one-picture-or-pieces) |
 
 Left and right in the names mean the left and right **of the picture**. Facing down, his right arm is `upperArmLeft`. Paint only one side if you
 like. The other side borrows the limb mirrored. You can paint just the upper arm or just the forearm.
@@ -237,6 +237,22 @@ own pieces over his.
 
 A body of another build names its joints in `parts.lua`: `fallen = { shoulder = { 14, 6 }, waist = 33, upper = 16, fore = 18 },`, the last two
 for the length of his arm to the elbow and on to the hand once you move it. Parts of his own (`own`) are seen on him only when their `poses` has the word `fallen`.
+
+### One picture or pieces
+
+The living man is put together from parts either way. For the body on the ground you choose:
+
+| | You paint | Good for |
+|---|---|---|
+| One picture | `dead`, a box of 94x116 units | A body that lies in a way of its own, or can't be put together. The quickest for a single unit |
+| Pieces | `deadHead`, `deadChest` and the others above | Bodies that lie in several poses, heads or uniforms that change |
+
+A sheet with only one of them shows that one. With both he is put together from the pieces, and `wholeDead = true,` in `parts.lua` shows the
+picture. The pieces stay on the sheet, so you can go back. In the editor it is **The fallen man**, under "How he is put together". Pick
+**One picture** and, if he has none, it begins as he lies now.
+
+On a joined sheet the mod draws the dark line round the picture. If yours has a line in it already, say so in its box:
+`dead = { 10, 369, 94, 116, 47, 58, line = false },`. In `parts.svg` it is `data-line="none"` on the group `dead`.
 
 ### How a painted limb bends
 

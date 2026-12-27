@@ -548,6 +548,13 @@ function M.inspector(p, plugin)
         if #row > 0 then p:buttons(row) end
         p:buttons({ { "clear", "Clear", function() replace(key, love.image.newImageData(it.pixels:getDimensions())) end, tip = "An empty box is drawn by Modular Soldiers" },
             { "template", "Put the template back", function() template(key) end } })
+        if key == "dead" and doc.data.joined then
+            p:check("lined", "Dark line round it", box.line ~= false, function(v)
+                doc:edit(function(d) d.boxes.dead.line = not v and false or nil end)
+                doc.cuts = doc.cuts or {}
+                doc.cuts.dead = true
+            end, "Off, when the picture has its line in it")
+        end
         p:head("Joints")
         local function joint(i, name, tip)
             for axis = 0, 1 do
@@ -593,6 +600,13 @@ function M.together(p)
         p:number("line", "Outline", data.line or 1.5, function(v) doc:edit(function(d) d.line = v end, "line") end, { step = 0.1, low = 0.5, high = 4, changed = data.line ~= nil, clear = function() doc:edit(function(d) d.line = nil end) end })
         p:check("items", "Holds the ready-made mortar, launchers and the like", data.items ~= false, function(v) doc:edit(function(d) if v then d.items = nil else d.items = false end end) end,
             "Off: only those drawn for him, or put in his folder as pictures, are in his hands")
+        if doc.kit.images.deadHead and doc.kit.images.deadChest then
+            p:choice("lies", "The fallen man", data.wholeDead and "whole" or "pieces", { { "pieces", "Put together, like his poses" }, { "whole", "One picture" } }, function(v)
+                local ok, why = doc:lies(v == "whole")
+                if not ok and why then return qm.say(why) end
+                M.state.pose, require("drawview").state.pose = "dead", "dead"
+            end, "One picture is the piece " .. LABEL.dead .. ", shown as it is. The first time it begins as he lies now. He keeps his pieces")
+        end
         p:color("linecolour", "Outline colour", data.lineColor and "#" .. data.lineColor:gsub("#", "") or "#000000", function(v) doc:edit(function(d) d.lineColor = v:gsub("#", "") end, "linecolour") end)
     end
     p:head("Shoulders, from the middle of his head")
